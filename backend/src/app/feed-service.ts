@@ -278,6 +278,14 @@ export default class FeedService {
             // file entry
             const outStream = new Writable({
               write(chunk, encoding, callback) {
+                if (binaryString.length + chunk.length > 100 * 1024 * 1024) {
+
+                  callback(new Error(`[FeedService] Uncompressed feed archive from ${url} exceeds 100 MiB limit`));
+
+                  return;
+
+                }
+
                 binaryString = Buffer.concat([binaryString, chunk]);
                 //strData += chunk.toString();
                 callback();
@@ -289,7 +297,8 @@ export default class FeedService {
             });
             zipfile.openReadStream(entry, (err, stream) => {
               if (err) throw err;
-              stream!.pipe(outStream);
+              outStream.on('error', reject);
+          stream!.pipe(outStream);
             });
           }
         });
